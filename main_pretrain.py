@@ -19,6 +19,7 @@ import wandb
 
 import helpers
 import models.fcmae as fcmae
+import models.multitask_jepa as multitask_jepa
 from MODALITIES import *
 from custom_loss import UncertaintyWeightingStrategy
 from engine_pretrain import train_one_epoch
@@ -83,6 +84,13 @@ def get_args_parser():
     parser.add_argument("--decoder_embed_dim", type=int, default=512)
     parser.add_argument("--patch_size", type=int, default=16)
     parser.add_argument("--use_orig_stem", type=str2bool, default=False)
+    parser.add_argument(
+        "--pretrain_framework",
+        type=str,
+        default="fcmae",
+        choices=["fcmae", "multitask_jepa"],
+        help="Pretraining framework to use",
+    )
 
     # Optimizer parameters
     parser.add_argument(
@@ -267,7 +275,8 @@ def main(args):
     else:
         loss_fn = None
     # define the model
-    model = fcmae.__dict__[args.model](
+    model_registry = fcmae if args.pretrain_framework == "fcmae" else multitask_jepa
+    model = model_registry.__dict__[args.model](
         mask_ratio=args.mask_ratio,
         decoder_depth=args.decoder_depth,
         decoder_embed_dim=args.decoder_embed_dim,
